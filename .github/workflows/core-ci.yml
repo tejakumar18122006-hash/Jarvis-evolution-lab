@@ -24,3 +24,5 @@ jobs:
         run: npm run check
       - name: Run unit tests
         run: npm test
+      - name: Run Docker-backed repair smoke test
+        run: node scripts/docker-repair-smoke.mjs
