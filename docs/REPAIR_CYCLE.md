@@ -34,3 +34,14 @@ Adapters are trusted host integrations and must enforce their own timeouts, reso
 ## Current limitation
 
 A production host still needs to implement and independently verify a disposable, least-privilege workspace and real build/test adapters. Until those exist, this module is a tested control-flow foundation, not autonomous self-modification.
+
+## Restricted validation adapter
+
+`src/agent/isolated-validation.mjs` provides a host-injected validation adapter. It accepts only these fixed commands:
+
+- `npm run check`
+- `npm test`
+
+It refuses a workspace unless the host supplies a non-empty workspace ID and explicitly marks it `isolated: true`. It applies a bounded timeout (two minutes by default, five minutes maximum), aborts the supplied signal on timeout, and stops at the first failed command. The host executor receives explicit `network: "disabled"` and `secrets: "none"` requirements.
+
+These flags are a contract to the host executor, not proof that the operating system has enforced network isolation or secret removal. The host must enforce those properties and must honor the abort signal. The adapter itself does not spawn a process.
