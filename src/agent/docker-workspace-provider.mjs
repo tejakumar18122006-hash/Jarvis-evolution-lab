@@ -1,6 +1,6 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, rm, writeFile, access, cp, realpath, lstat, readFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, access, cp, realpath, lstat, readFile, chmod, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { validatePatchBatch } from "./patch-guard.mjs";
@@ -8,6 +8,23 @@ import { validatePatchBatch } from "./patch-guard.mjs";
 const execFile = promisify(execFileCallback);
 const MAX_TIMEOUT_MS = 300000;
 const DEFAULT_TIMEOUT_MS = 120000;
+
+async function makeWorkspaceReadable(root) {
+  await chmod(root, 0o755);
+  const entries = await readdir(root, { withFileTypes: true });
+  for (const entry of entries) {
+    const target = path.join(root, entry.name);
+    const info = await lstat(target);
+    if (info.isSymbolicLink()) throw new Error("Symlink rejected in disposable workspace: " + entry.name);
+    if (info.isDirectory()) {
+      await makeWorkspaceReadable(target);
+    } else if (info.isFile()) {
+      await chmod(target, 0o644);
+    } else {
+      throw new Error("Unsupported workspace entry: " + entry.name);
+    }
+  }
+}
 
 function validateImage(image) {
   return image === "node:20-alpine" || /^node@sha256:[a-f0-9]{64}$/.test(image);
@@ -54,6 +71,9 @@ export function createDockerWorkspaceProvider(options = {}) {
         await cp(path.join(sourceDirectory, "src"), path.join(directory, "src"), { recursive: true });
         await cp(path.join(sourceDirectory, "test"), path.join(directory, "test"), { recursive: true });
         await cp(path.join(sourceDirectory, "package.json"), path.join(directory, "package.json"));
+        // Docker may execute as an unprivileged image user; mkdtemp defaults to 0700.
+        // Make only the allowlisted disposable copy traversable/readable, never the source repo.
+        await makeWorkspaceReadable(directory);
         const mount = "type=bind,src=" + directory + ",dst=/workspace";
         const created = await docker([
           "create", "--name", id, "--network", "none", "--read-only",
