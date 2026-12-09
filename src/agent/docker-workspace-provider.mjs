@@ -64,10 +64,11 @@ export function createDockerWorkspaceProvider(options = {}) {
           "--entrypoint", "node", image, "-e", "setInterval(() => {}, 60000)"
         ]);
         containerId = created.stdout;
-        const inspected = await docker(["inspect", "--format", "{{json .HostConfig}}", containerId]);
-        const hostConfig = JSON.parse(inspected.stdout);
-        const binds = hostConfig.Binds ?? [];
-        const secureMount = binds.some(value => value.includes(directory + ":/workspace:rw"));
+        const inspected = await docker(["inspect", "--format", "{{json .}}", containerId]);
+        const inspection = JSON.parse(inspected.stdout);
+        const hostConfig = inspection.HostConfig;
+        const mounts = inspection.Mounts ?? [];
+        const secureMount = mounts.some(value => value.Source === directory && value.Destination === "/workspace" && value.RW === true);
         const secureConfig = hostConfig.NetworkMode === "none" &&
           hostConfig.ReadonlyRootfs === true &&
           Array.isArray(hostConfig.CapDrop) && hostConfig.CapDrop.includes("ALL") &&
