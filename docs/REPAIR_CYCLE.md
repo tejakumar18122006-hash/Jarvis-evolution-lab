@@ -45,3 +45,11 @@ A production host still needs to implement and independently verify a disposable
 It refuses a workspace unless the host supplies a non-empty workspace ID and explicitly marks it `isolated: true`. It applies a bounded timeout (two minutes by default, five minutes maximum), aborts the supplied signal on timeout, and stops at the first failed command. The host executor receives explicit `network: "disabled"` and `secrets: "none"` requirements.
 
 These flags are a contract to the host executor, not proof that the operating system has enforced network isolation or secret removal. The host must enforce those properties and must honor the abort signal. The adapter itself does not spawn a process.
+
+## Disposable workspace lifecycle integration
+
+\`src/agent/disposable-repair-runner.mjs\` joins the repair controller to a host-supplied workspace provider. It provisions once, requires the provider to attest that the workspace is isolated, ephemeral, network-disabled and has no secrets, then passes the same workspace to inspection, patch application and validation. It attempts destruction in a finally path. If cleanup fails, the overall result is reported as failure even if validation had passed.
+
+The provider contract requires \`provision\`, \`applyPatches\`, \`execute\` and \`destroy\`. Repair adapters supply \`inspect\`, \`propose\` and \`diagnose\`. The validation adapter still runs only the fixed syntax-check and unit-test commands.
+
+**Important:** The current tests use a fake provider to verify lifecycle ordering and refusal behavior. They do not prove OS/container isolation. A production provider must implement and independently verify process, filesystem, network, secret, resource and timeout isolation before being trusted. No production shell executor is included in this repository.
