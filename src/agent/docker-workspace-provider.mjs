@@ -54,7 +54,7 @@ export function createDockerWorkspaceProvider(options = {}) {
         await cp(path.join(sourceDirectory, "src"), path.join(directory, "src"), { recursive: true });
         await cp(path.join(sourceDirectory, "test"), path.join(directory, "test"), { recursive: true });
         await cp(path.join(sourceDirectory, "package.json"), path.join(directory, "package.json"));
-        const mount = "type=bind,src=" + directory + ",dst=/workspace,rw";
+        const mount = "type=bind,src=" + directory + ",dst=/workspace";
         const created = await docker([
           "create", "--name", id, "--network", "none", "--read-only",
           "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
