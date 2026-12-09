@@ -24,6 +24,25 @@ test("completes a guarded repair cycle after workspace validation passes", async
   assert.deepEqual(result.history.map(item => item.stage), ["inspection", "guard", "apply", "validation"]);
 });
 
+test("passes validation failure and original findings into AI diagnosis", async () => {
+  let diagnosed;
+  const result = await runRepairCycle({
+    branch: "autonomous-repair-loop",
+    maxAttempts: 2,
+    adapters: adapters({
+      validate: async ({ attempt }) => attempt === 1 ? { ok: false, summary: "unit test failed" } : { ok: true },
+      diagnose: async input => {
+        diagnosed = input;
+        return { summary: "Likely missing export", findings: [finding] };
+      }
+    })
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(diagnosed.failure, "unit test failed");
+  assert.equal(diagnosed.findings[0].id, finding.id);
+  assert.equal(diagnosed.attempt, 1);
+});
+
 test("retries only within the configured limit and records diagnosis", async () => {
   let validations = 0;
   const result = await runRepairCycle({
