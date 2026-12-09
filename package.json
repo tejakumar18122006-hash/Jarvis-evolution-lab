@@ -7,6 +7,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/core/planner.mjs && node --check src/core/policy.mjs && node --check src/core/task-store.mjs && node --check src/core/audit-log.mjs && node --check src/core/orchestrator.mjs && node --check src/agent/patch-guard.mjs && node --check src/agent/repository-inspector.mjs && node --check src/agent/patch-proposal-engine.mjs && node --check src/agent/developer-review-workflow.mjs && node --check src/agent/repair-cycle.mjs && node --check src/agent/isolated-validation.mjs && node --check src/agent/disposable-repair-runner.mjs"
+    "check": "node --check src/core/planner.mjs && node --check src/core/policy.mjs && node --check src/core/task-store.mjs && node --check src/core/audit-log.mjs && node --check src/core/orchestrator.mjs && node --check src/agent/patch-guard.mjs && node --check src/agent/repository-inspector.mjs && node --check src/agent/patch-proposal-engine.mjs && node --check src/agent/developer-review-workflow.mjs && node --check src/agent/repair-cycle.mjs && node --check src/agent/isolated-validation.mjs && node --check src/agent/disposable-repair-runner.mjs && node --check src/agent/docker-workspace-provider.mjs && node --check scripts/docker-repair-smoke.mjs"
   }
 }
