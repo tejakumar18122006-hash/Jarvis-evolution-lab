@@ -18,7 +18,7 @@ export function createGroqModelClient({
     throw new TypeError("A host secretProvider.get(name) is required");
   }
   if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required");
-  if (typeof model !== "string" || !/^[a-zA-Z0-9._-]{1,100}$/.test(model)) {
+  if (typeof model !== "string" || !/^[a-zA-Z0-9._/-]{1,100}$/.test(model)) {
     throw new TypeError("A valid Groq model name must be configured");
   }
   if (!Number.isInteger(maxCompletionTokens) || maxCompletionTokens < 1 || maxCompletionTokens > MAX_COMPLETION_TOKENS) {
