@@ -58,3 +58,10 @@ const propose = createAiProposalAdapter({ modelClient });
 ```
 
 Keep `GROQ_API_KEY` in the host's secret manager or runtime environment; never commit it, put it in a prompt, or mount it into the disposable Docker workspace. This repository integration is tested with mocked HTTP responses. A live Groq request has not been made until a host runtime supplies the secret and network access.
+
+
+## AI failure diagnosis
+
+`src/agent/ai-diagnosis-adapter.mjs` adds a host-injected diagnosis adapter that accepts bounded validation output, recent repair-cycle history, and the original inspector findings. It requires strict JSON, rejects unknown finding IDs and any path changes, and returns only annotations of existing inspected findings. The repair cycle passes those findings into diagnosis, records only a bounded summary and finding count, and uses the returned findings for the next bounded proposal attempt. Diagnosis output never bypasses the Patch Guard.
+
+The diagnosis adapter can share the same host-injected Groq model client as the proposal adapter. Automated tests use a mock model client; they do not constitute a live Groq call.
