@@ -16,8 +16,8 @@ function result(status, fields = {}) {
 
 /**
  * Run inspect -> propose -> guard -> apply-to-workspace -> validate -> diagnose.
- * Required adapters: inspect(), propose(findings, attempt), apply(patches),
- * validate(), diagnose(failure, attempt). All may be async.
+ * Required adapters: inspect(), propose(findings, attempt, context), apply(patches),
+ * validate(), diagnose(failureContext). All may be async.
  */
 export async function runRepairCycle(options = {}) {
   const branch = typeof options.branch === "string" ? options.branch : "";
@@ -91,14 +91,31 @@ export async function runRepairCycle(options = {}) {
       history.push({ attempt, stage: "validation", status: "passed", summary: validation.summary ?? null });
       return result("completed", { attempts: attempt, history, validation });
     }
-    const failure = validation?.summary ?? "Validation did not pass";
+    const failure = typeof validation?.summary === "string" ? validation.summary.slice(0, 8000) : "Validation did not pass";
     history.push({ attempt, stage: "validation", status: "failed", summary: failure });
     if (attempt === maxAttempts) break;
 
     try {
-      const diagnosis = await adapters.diagnose({ failure, attempt, history: [...history] });
-      history.push({ attempt, stage: "diagnosis", status: "recorded", diagnosis: diagnosis ?? null });
-      findings = Array.isArray(diagnosis?.findings) ? diagnosis.findings : findings;
+      const diagnosis = await adapters.diagnose({
+        failure,
+        attempt,
+        history: [...history],
+        findings: findings.map(item => ({ ...item }))
+      });
+      if (!diagnosis || !Array.isArray(diagnosis.findings)) {
+        throw new Error("Diagnosis adapter must return a findings array");
+      }
+      history.push({
+        attempt,
+        stage: "diagnosis",
+        status: "recorded",
+        summary: typeof diagnosis.summary === "string" ? diagnosis.summary.slice(0, 1000) : null,
+        findingCount: diagnosis.findings.length
+      });
+      findings = diagnosis.findings;
+      if (findings.length === 0) {
+        return result("no_safe_proposal", { attempts: attempt, history, message: "Diagnosis found no safe inspected finding to retry." });
+      }
     } catch (error) {
       history.push({ attempt, stage: "diagnosis", status: "failed", error: String(error?.message ?? error) });
       return result("diagnosis_failed", { attempts: attempt, history });
