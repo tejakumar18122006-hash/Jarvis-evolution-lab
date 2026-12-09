@@ -1,6 +1,6 @@
 import { execFile as execFileCallback } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, rm, writeFile, access, cp } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, access, cp, realpath, lstat, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { validatePatchBatch } from "./patch-guard.mjs";
@@ -102,8 +102,9 @@ export function createDockerWorkspaceProvider(options = {}) {
       }
       const target = path.resolve(state.directory, filePath);
       if (!target.startsWith(state.directory + path.sep)) throw new Error("Read path escaped workspace");
-      const { readFile } = await import("node:fs/promises");
-      return readFile(target, "utf8");
+      const resolved = await realpath(target);
+      if (!resolved.startsWith(state.directory + path.sep) || (await lstat(target)).isSymbolicLink()) throw new Error("Read path escaped workspace");
+      return readFile(resolved, "utf8");
     },
 
     async applyPatches({ workspace, patches, branch }) {
@@ -115,8 +116,15 @@ export function createDockerWorkspaceProvider(options = {}) {
       for (const patch of patches) {
         const destination = path.resolve(state.directory, patch.path);
         if (!destination.startsWith(state.directory + path.sep)) return { ok: false, reason: "Path escaped workspace" };
+        const parent = path.dirname(destination);
+        const resolvedParent = await realpath(parent);
+        if (!resolvedParent.startsWith(state.directory + path.sep)) return { ok: false, reason: "Patch parent escaped workspace" };
         if (patch.operation === "update") {
-          try { await access(destination); } catch { return { ok: false, reason: "Update target does not exist: " + patch.path }; }
+          try {
+            const info = await lstat(destination);
+            const resolvedTarget = await realpath(destination);
+            if (!info.isFile() || info.isSymbolicLink() || !resolvedTarget.startsWith(state.directory + path.sep)) return { ok: false, reason: "Update target is not a regular workspace file" };
+          } catch { return { ok: false, reason: "Update target does not exist: " + patch.path }; }
         }
         await writeFile(destination, patch.content, { encoding: "utf8", flag: patch.operation === "add" ? "wx" : "w" });
       }
