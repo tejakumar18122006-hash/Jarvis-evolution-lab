@@ -49,7 +49,7 @@ export async function runRepairCycle(options = {}) {
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     let candidates;
     try {
-      candidates = await adapters.propose(findings, attempt);
+      candidates = await adapters.propose(findings, attempt, { branch, history: [...history] });
     } catch (error) {
       history.push({ attempt, stage: "proposal", status: "failed", error: String(error?.message ?? error) });
       return result("proposal_failed", { attempts: attempt, history });
