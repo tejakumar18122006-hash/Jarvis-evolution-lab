@@ -50,9 +50,9 @@ try {
     }
   });
 
+  assert.equal(result.status, "completed", "repair cycle failed: " + JSON.stringify(result));
   assert.equal(inspected, true, "inspection should run in the Docker workspace");
   assert.equal(proposed, true, "repair proposal should be generated");
-  assert.equal(result.status, "completed", JSON.stringify(result));
   assert.equal(result.ok, true);
   assert.equal(result.validation?.ok, true);
   console.log("Docker-backed repair smoke test passed: intentional defect detected, patched, syntax-checked, unit-tested, and workspace cleanup completed.");
