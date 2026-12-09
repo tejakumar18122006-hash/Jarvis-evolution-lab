@@ -86,6 +86,21 @@ test("destroys a provisioned workspace when inspection throws", async () => {
   assert.equal(state.calls.at(-1)[0], "destroy");
 });
 
+test("attempts cleanup even when provision returns malformed metadata", async () => {
+  const malformedHandle = { isolated: true, ephemeral: true, networkDisabled: true, secretsAvailable: false };
+  const state = setup({
+    provider: {
+      provision: async () => malformedHandle,
+      destroy: async input => { state.calls.push(["destroy", input]); }
+    }
+  });
+  const run = createDisposableRepairRunner(state.provider);
+  const result = await run({ branch: "feature-x", adapters: state.adapters });
+  assert.equal(result.status, "workspace_not_isolated");
+  assert.equal(state.calls.at(-1)[0], "destroy");
+  assert.equal(state.calls.at(-1)[1].workspace, malformedHandle);
+});
+
 test("rejects incomplete provider implementations", () => {
   assert.throws(() => createDisposableRepairRunner({ provision() {} }), TypeError);
 });
