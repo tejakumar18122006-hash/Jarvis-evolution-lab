@@ -1,0 +1,12 @@
+{
+  "name": "jarvis-evolution-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A safe, testable orchestration core for Jarvis development",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/core/planner.mjs && node --check src/core/policy.mjs && node --check src/core/task-store.mjs && node --check src/core/audit-log.mjs && node --check src/core/orchestrator.mjs"
+  }
+}
