@@ -2,7 +2,7 @@ name: Evolution Core CI
 
 on:
   push:
-    branches: [evolution-foundation]
+    branches: [evolution-foundation, autonomous-repair-loop]
   pull_request:
     branches: [main, evolution-foundation]
 
