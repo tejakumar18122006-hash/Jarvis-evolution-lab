@@ -7,6 +7,6 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/core/planner.mjs && node --check src/core/policy.mjs && node --check src/core/task-store.mjs && node --check src/core/audit-log.mjs && node --check src/core/orchestrator.mjs"
+    "check": "node --check src/core/planner.mjs && node --check src/core/policy.mjs && node --check src/core/task-store.mjs && node --check src/core/audit-log.mjs && node --check src/core/orchestrator.mjs && node --check src/agent/patch-guard.mjs"
   }
 }
