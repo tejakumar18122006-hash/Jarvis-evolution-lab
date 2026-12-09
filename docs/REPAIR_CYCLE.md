@@ -53,3 +53,11 @@ These flags are a contract to the host executor, not proof that the operating sy
 The provider contract requires \`provision\`, \`applyPatches\`, \`execute\` and \`destroy\`. Repair adapters supply \`inspect\`, \`propose\` and \`diagnose\`. The validation adapter still runs only the fixed syntax-check and unit-test commands.
 
 **Important:** The current tests use a fake provider to verify lifecycle ordering and refusal behavior. They do not prove OS/container isolation. A production provider must implement and independently verify process, filesystem, network, secret, resource and timeout isolation before being trusted. No production shell executor is included in this repository.
+
+## Docker-backed provider
+
+\`src/agent/docker-workspace-provider.mjs\` supplies a real Docker container provider for a host with a trusted Docker daemon. It copies only \`src/\`, \`test/\` and \`package.json\` into a temporary workspace, creates a container with network mode \`none\`, a read-only root filesystem, all Linux capabilities dropped, no-new-privileges, PID/memory/CPU limits, and only the workspace plus bounded temporary filesystems writable. It inspects the created container's actual HostConfig and mount list before starting it. Only \`npm run check\` and \`npm test\` are accepted by the command executor. Patch application is revalidated with Patch Guard and path/symlink checks. Destruction removes both container and temporary workspace.
+
+The image defaults to \`node:20-alpine\`; production deployments should pin it by digest. Pulling the image happens on the host before the isolated container starts, so the host needs registry access. The container itself has no network. Docker is a container isolation boundary, not a virtual machine; the Docker daemon and host kernel remain trusted. Do not run this provider on a shared or untrusted Docker host.
+
+\`scripts/docker-repair-smoke.mjs\` creates an intentionally failing fixture, runs it through the Docker-backed repair runner, patches the defect, then requires syntax checks and unit tests to pass. CI invokes this smoke test on the development branch. A passing CI run is evidence for the GitHub runner's Docker environment, not a claim that every deployment host is configured identically.
