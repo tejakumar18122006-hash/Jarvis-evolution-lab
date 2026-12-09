@@ -60,6 +60,7 @@ export function createDockerWorkspaceProvider(options = {}) {
           "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
           "--pids-limit", "128", "--memory", "512m", "--cpus", "1",
           "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
+          "--tmpfs", "/root/.npm:rw,nosuid,size=32m",
           "--mount", mount, "--workdir", "/workspace",
           "--entrypoint", "node", image, "-e", "setInterval(() => {}, 60000)"
         ]);
