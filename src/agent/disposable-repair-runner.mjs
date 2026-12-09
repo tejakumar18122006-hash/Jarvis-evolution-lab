@@ -74,7 +74,10 @@ export function createDisposableRepairRunner(provider) {
         errors: [String(error?.message ?? error)]
       };
     } finally {
-      if (workspace && typeof workspace.id === "string") {
+      // The provision result is an opaque cleanup handle. Do not require its
+      // metadata to be valid before asking the provider to release resources:
+      // a malformed attestation must fail closed, but must not skip cleanup.
+      if (workspace !== undefined && workspace !== null) {
         try {
           await provider.destroy({ workspace });
         } catch (error) {
