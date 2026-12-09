@@ -1,0 +1,25 @@
+name: Evolution Core CI
+
+on:
+  push:
+    branches: [evolution-foundation]
+  pull_request:
+    branches: [main, evolution-foundation]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run syntax checks
+        run: npm run check
+      - name: Run unit tests
+        run: npm test
