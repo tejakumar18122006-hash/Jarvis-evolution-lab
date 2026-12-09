@@ -73,7 +73,7 @@ export function createDockerWorkspaceProvider(options = {}) {
         const secureConfig = hostConfig.NetworkMode === "none" &&
           hostConfig.ReadonlyRootfs === true &&
           Array.isArray(hostConfig.CapDrop) && hostConfig.CapDrop.includes("ALL") &&
-          Array.isArray(hostConfig.SecurityOpt) && hostConfig.SecurityOpt.includes("no-new-privileges:true") &&
+          Array.isArray(hostConfig.SecurityOpt) && (hostConfig.SecurityOpt.includes("no-new-privileges:true") || hostConfig.SecurityOpt.includes("no-new-privileges")) &&
           hostConfig.PidsLimit === 128 && hostConfig.Memory === 536870912 &&
           hostConfig.NanoCpus === 1000000000 && secureMount;
         if (!secureConfig) throw new Error("Docker isolation verification failed: " + JSON.stringify({ network: hostConfig.NetworkMode, readOnly: hostConfig.ReadonlyRootfs, capDrop: hostConfig.CapDrop, security: hostConfig.SecurityOpt, pids: hostConfig.PidsLimit, memory: hostConfig.Memory, nanoCpus: hostConfig.NanoCpus, mounts }));
