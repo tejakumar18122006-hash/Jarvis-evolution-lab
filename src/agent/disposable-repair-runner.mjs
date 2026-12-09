@@ -23,45 +23,54 @@ export function createDisposableRepairRunner(provider) {
   if (missing.length) throw new TypeError("Workspace provider missing: " + missing.join(", "));
 
   return async function runInDisposableWorkspace(options = {}) {
+    const branch = typeof options.branch === "string" ? options.branch : "";
+    if (!branch || ["main", "master"].includes(branch)) {
+      return { ok: false, status: "rejected", attempts: 0, history: [], errors: ["A non-protected development branch is required"] };
+    }
+    const supplied = options.adapters ?? {};
+    const missingAdapters = ["inspect", "propose", "diagnose"].filter(name => typeof supplied[name] !== "function");
+    if (missingAdapters.length) {
+      return { ok: false, status: "rejected", attempts: 0, history: [], errors: ["Missing repair adapters: " + missingAdapters.join(", ")] };
+    }
+
     let workspace;
     let cycleResult;
     let cleanupError = null;
     try {
       workspace = await provider.provision({
-        branch: options.branch,
+        branch,
         network: "disabled",
         secrets: "none",
         ephemeral: true
       });
       if (!verifyWorkspace(workspace)) {
-        return {
+        cycleResult = {
           ok: false,
           status: "workspace_not_isolated",
           attempts: 0,
           history: [],
           errors: ["Provider did not attest to an ephemeral, network-disabled, secret-free isolated workspace"]
         };
+      } else {
+        const validate = createIsolatedValidationAdapter({
+          timeoutMs: options.timeoutMs,
+          execute: input => provider.execute({ ...input, workspace })
+        });
+        const adapters = {
+          inspect: () => supplied.inspect({ workspace }),
+          propose: (findings, attempt) => supplied.propose(findings, attempt, { workspace }),
+          apply: (patches, context) => provider.applyPatches({ workspace, patches, ...context }),
+          validate: context => validate({ ...context, workspace }),
+          diagnose: context => supplied.diagnose({ ...context, workspace })
+        };
+        cycleResult = await runRepairCycle({ ...options, branch, adapters });
       }
-
-      const validate = createIsolatedValidationAdapter({
-        timeoutMs: options.timeoutMs,
-        execute: input => provider.execute({ ...input, workspace })
-      });
-      const supplied = options.adapters ?? {};
-      const adapters = {
-        ...supplied,
-        inspect: async () => supplied.inspect({ workspace }),
-        apply: async (patches, context) => provider.applyPatches({ workspace, patches, ...context }),
-        validate: async context => validate({ ...context, workspace })
-      };
-      cycleResult = await runRepairCycle({ ...options, adapters });
-      return cycleResult;
     } catch (error) {
-      return {
+      cycleResult = {
         ok: false,
         status: "workspace_error",
-        attempts: cycleResult?.attempts ?? 0,
-        history: cycleResult?.history ?? [],
+        attempts: 0,
+        history: [],
         errors: [String(error?.message ?? error)]
       };
     } finally {
@@ -73,5 +82,23 @@ export function createDisposableRepairRunner(provider) {
         }
       }
     }
+
+    if (cleanupError) {
+      return {
+        ok: false,
+        status: "cleanup_failed",
+        attempts: cycleResult?.attempts ?? 0,
+        history: cycleResult?.history ?? [],
+        errors: ["Disposable workspace cleanup failed: " + cleanupError],
+        priorResult: cycleResult ?? null
+      };
+    }
+    return cycleResult ?? {
+      ok: false,
+      status: "workspace_error",
+      attempts: 0,
+      history: [],
+      errors: ["Workspace lifecycle ended without a repair result"]
+    };
   };
 }
