@@ -65,3 +65,25 @@ Keep `GROQ_API_KEY` in the host's secret manager or runtime environment; never c
 `src/agent/ai-diagnosis-adapter.mjs` adds a host-injected diagnosis adapter that accepts bounded validation output, recent repair-cycle history, and the original inspector findings. It requires strict JSON, rejects unknown finding IDs and any path changes, and returns only annotations of existing inspected findings. The repair cycle passes those findings into diagnosis, records only a bounded summary and finding count, and uses the returned findings for the next bounded proposal attempt. Diagnosis output never bypasses the Patch Guard.
 
 The diagnosis adapter can share the same host-injected Groq model client as the proposal adapter. Automated tests use a mock model client; they do not constitute a live Groq call.
+
+
+## Shared Groq repair wiring
+
+`src/agent/groq-repair-adapters.mjs` composes one host-created Groq model client with both the guarded AI proposal and AI diagnosis adapters. The host can pass `propose` and `diagnose` to the disposable repair runner while retaining credential ownership outside the workspace provider.
+
+The integration test `test/groq-repair-adapters.test.mjs` uses a mocked Groq-compatible HTTP endpoint to exercise proposal, failed validation, AI diagnosis, a second proposal, and successful validation. It verifies that the shared client uses the host-provided API key only in the authorization header and that the key is absent from the repair result. This is an end-to-end wiring test, not a live Groq API test.
+
+Example:
+
+```js
+import { createGroqRepairAdapters } from "./src/agent/groq-repair-adapters.mjs";
+
+const ai = createGroqRepairAdapters({
+  secretProvider: hostSecrets,
+  model: process.env.GROQ_MODEL
+});
+// Keep hostSecrets and ai on the trusted host. Pass only ai.propose and
+// ai.diagnose into the repair runner's adapters; never mount secrets in Docker.
+```
+
+Set `GROQ_API_KEY` in the host secret manager and `GROQ_MODEL` in the host runtime. Neither value belongs in the repository. A live provider run remains pending until a trusted host supplies the secret and permitted outbound HTTPS access.
