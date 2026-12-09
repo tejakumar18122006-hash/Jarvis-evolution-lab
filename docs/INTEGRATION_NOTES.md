@@ -37,3 +37,24 @@ The Evolution Lab now includes `src/agent/ai-proposal-adapter.mjs`. It accepts a
 - Protected branches are refused.
 
 This is an integration seam, not a live model connection. A host must supply and configure a real model client. Provider credentials must remain outside the disposable Docker workspace. The adapter's automated tests use a mock model client and do not claim live-provider verification.
+
+
+## Groq host adapter
+
+The optional `src/agent/groq-model-client.mjs` implements the OpenAI-compatible Groq chat-completions API. Construct it on the trusted host with an explicit model name, a host-owned `secretProvider.get("GROQ_API_KEY")`, and (optionally) an injected fetch implementation. The API key is retrieved only when a completion is requested and is used only in the HTTPS authorization header. The client enforces JSON mode, a bounded prompt, a bounded completion-token count, and a 30-second request timeout. It does not log the key or include it in errors.
+
+Example host wiring:
+
+```js
+import { createGroqModelClient } from "./src/agent/groq-model-client.mjs";
+import { createAiProposalAdapter } from "./src/agent/ai-proposal-adapter.mjs";
+
+const modelClient = createGroqModelClient({
+  secretProvider: hostSecrets,
+  model: process.env.GROQ_MODEL
+});
+const propose = createAiProposalAdapter({ modelClient });
+// Pass propose as adapters.propose to runRepairCycle({ branch, adapters }).
+```
+
+Keep `GROQ_API_KEY` in the host's secret manager or runtime environment; never commit it, put it in a prompt, or mount it into the disposable Docker workspace. This repository integration is tested with mocked HTTP responses. A live Groq request has not been made until a host runtime supplies the secret and network access.
