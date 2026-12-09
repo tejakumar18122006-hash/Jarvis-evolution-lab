@@ -11,7 +11,8 @@ export class TaskStore {
 
   create(task) {
     if (!task?.id || this.#tasks.has(task.id)) throw new Error("Task id is required and must be unique");
-    const record = { ...task, status: "pending", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const record = { ...task, status: "pending", createdAt: now, updatedAt: now };
     this.#tasks.set(record.id, record);
     return { ...record };
   }
@@ -31,7 +32,8 @@ export class TaskStore {
     if (!TRANSITIONS[current.status]?.has(nextStatus)) {
       throw new Error(`Invalid task transition: ${current.status} -> ${nextStatus}`);
     }
-    const updated = { ...current, ...details, status: nextStatus, updatedAt: new Date().toISOString() };
+    const { id: ignoredId, status: ignoredStatus, createdAt: ignoredCreatedAt, ...safeDetails } = details;
+    const updated = { ...current, ...safeDetails, id: current.id, status: nextStatus, updatedAt: new Date().toISOString() };
     this.#tasks.set(id, updated);
     return { ...updated };
   }
