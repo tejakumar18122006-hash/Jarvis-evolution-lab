@@ -16,6 +16,7 @@ function validateImage(image) {
 async function docker(args, options = {}) {
   const { stdout = "", stderr = "" } = await execFile("docker", args, {
     timeout: options.timeout ?? 30000,
+    signal: options.signal,
     maxBuffer: 1024 * 1024,
     windowsHide: true,
     env: { PATH: process.env.PATH ?? "" }
@@ -63,6 +64,17 @@ export function createDockerWorkspaceProvider(options = {}) {
           "--entrypoint", "node", image, "-e", "setInterval(() => {}, 60000)"
         ]);
         containerId = created.stdout;
+        const inspected = await docker(["inspect", "--format", "{{json .HostConfig}}", containerId]);
+        const hostConfig = JSON.parse(inspected.stdout);
+        const binds = hostConfig.Binds ?? [];
+        const secureMount = binds.some(value => value.includes(directory + ":/workspace:rw"));
+        const secureConfig = hostConfig.NetworkMode === "none" &&
+          hostConfig.ReadonlyRootfs === true &&
+          Array.isArray(hostConfig.CapDrop) && hostConfig.CapDrop.includes("ALL") &&
+          Array.isArray(hostConfig.SecurityOpt) && hostConfig.SecurityOpt.includes("no-new-privileges:true") &&
+          hostConfig.PidsLimit === 128 && hostConfig.Memory === 536870912 &&
+          hostConfig.NanoCpus === 1000000000 && secureMount;
+        if (!secureConfig) throw new Error("Docker did not confirm the required isolation configuration");
         await docker(["start", containerId]);
         const workspace = {
           id,
@@ -78,6 +90,20 @@ export function createDockerWorkspaceProvider(options = {}) {
         await rm(directory, { recursive: true, force: true });
         throw error;
       }
+    },
+
+
+    async readTextFile({ workspace, filePath }) {
+      const state = workspaces.get(workspace?.id);
+      if (!state || state.workspace !== workspace) throw new Error("Unknown workspace");
+      if (typeof filePath !== "string" || !/^(src|test)\/[A-Za-z0-9_./-]+\.(mjs|json)$/.test(filePath) ||
+          filePath.split("/").some(part => !part || part === "." || part === "..")) {
+        throw new Error("Read path rejected");
+      }
+      const target = path.resolve(state.directory, filePath);
+      if (!target.startsWith(state.directory + path.sep)) throw new Error("Read path escaped workspace");
+      const { readFile } = await import("node:fs/promises");
+      return readFile(target, "utf8");
     },
 
     async applyPatches({ workspace, patches, branch }) {
@@ -108,7 +134,7 @@ export function createDockerWorkspaceProvider(options = {}) {
       if (signal?.aborted) return { ok: false, summary: "Execution aborted" };
       const timeout = Math.min(requestedTimeout ?? timeoutMs, timeoutMs, MAX_TIMEOUT_MS);
       try {
-        const result = await docker(["exec", "--workdir", "/workspace", state.containerId, ...command], { timeout });
+        const result = await docker(["exec", "--workdir", "/workspace", state.containerId, ...command], { timeout, signal });
         return { ok: true, exitCode: 0, summary: result.stdout || "Command passed" };
       } catch (error) {
         return {
