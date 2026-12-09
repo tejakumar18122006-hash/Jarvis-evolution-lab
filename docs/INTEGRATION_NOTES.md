@@ -25,3 +25,15 @@ Repository: `adewaskar/jarvis` (public upstream). This was inspected read-only; 
 ## Limitations of this inspection
 
 This was a repository metadata, root-file, package-manifest, and README inspection. It was not a full source-code audit, dependency audit, build, or runtime test. No compatibility or security certification is implied.
+
+## Guarded AI proposal adapter
+
+The Evolution Lab now includes `src/agent/ai-proposal-adapter.mjs`. It accepts a host-injected `modelClient.complete({ system, prompt, responseFormat })` implementation; the adapter itself has no network client and stores no credentials.
+
+- Findings sent to the model are reduced to bounded IDs, paths, line numbers, rules, and messages.
+- Input and output are size-limited, and the response must be strict JSON.
+- Every candidate must refer to a known finding and use exactly that finding's path.
+- All proposed patches pass through the existing Patch Guard before they are returned to the repair cycle.
+- Protected branches are refused.
+
+This is an integration seam, not a live model connection. A host must supply and configure a real model client. Provider credentials must remain outside the disposable Docker workspace. The adapter's automated tests use a mock model client and do not claim live-provider verification.
