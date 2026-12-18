@@ -21,6 +21,7 @@ function result(status, fields = {}) {
  * validate(), diagnose(failureContext). All may be async.
  */
 export async function runRepairCycle(options = {}) {
+  options = options ?? {};
   const branch = normalizeBranchName(options.branch) ?? "";
   const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   const adapters = options.adapters ?? {};
