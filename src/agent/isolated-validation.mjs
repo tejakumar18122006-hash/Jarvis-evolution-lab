@@ -9,12 +9,8 @@ const ALLOWED_COMMANDS = Object.freeze([
 const DEFAULT_TIMEOUT_MS = 120000;
 const MAX_TIMEOUT_MS = 300000;
 
-function sameCommand(actual, allowed) {
-  return Array.isArray(actual) && actual.length === allowed.length &&
-    actual.every((part, index) => part === allowed[index]);
-}
-
 export function createIsolatedValidationAdapter(options = {}) {
+  options = options ?? {};
   const execute = options.execute;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   if (typeof execute !== "function") throw new TypeError("execute adapter is required");
