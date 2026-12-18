@@ -42,7 +42,17 @@ export async function runRepairCycle(options = {}) {
   } catch (error) {
     return result("inspection_failed", { errors: [String(error?.message ?? error)], history });
   }
-  if (!Array.isArray(findings)) return result("inspection_failed", { errors: ["inspect() must return an array"], history });
+  if (!Array.isArray(findings) || findings.length > 200) {
+    return result("inspection_failed", { errors: ["inspect() must return an array of at most 200 findings"], history });
+  }
+  const inspectedById = new Map();
+  for (const finding of findings) {
+    if (!finding || typeof finding.id !== "string" || !finding.id ||
+        typeof finding.path !== "string" || !finding.path || inspectedById.has(finding.id)) {
+      return result("inspection_failed", { errors: ["Every inspected finding must have a unique non-empty id and path"], history });
+    }
+    inspectedById.set(finding.id, finding);
+  }
   history.push({ stage: "inspection", findingCount: findings.length });
 
   if (findings.length === 0) return result("completed", { attempts: 0, history, message: "No findings; no changes were needed." });
@@ -60,11 +70,22 @@ export async function runRepairCycle(options = {}) {
       return result("no_safe_proposal", { attempts: attempt, history });
     }
 
-    const patches = candidates.map(item => item?.patch);
-    if (patches.some(patch => !patch)) {
-      history.push({ attempt, stage: "guard", status: "rejected", reason: "Every candidate must contain a patch" });
-      return result("rejected", { attempts: attempt, history });
+    const proposedIds = new Set();
+    for (const candidate of candidates) {
+      const original = inspectedById.get(candidate?.findingId);
+      if (!original || proposedIds.has(candidate.findingId) ||
+          !candidate.patch || candidate.patch.path !== original.path) {
+        history.push({
+          attempt,
+          stage: "proposal_validation",
+          status: "rejected",
+          reason: "Every proposal must uniquely reference an inspected finding and preserve its exact path"
+        });
+        return result("rejected", { attempts: attempt, history });
+      }
+      proposedIds.add(candidate.findingId);
     }
+    const patches = candidates.map(item => item.patch);
     const guard = validatePatchBatch(patches, { branch });
     history.push({ attempt, stage: "guard", status: guard.valid ? "passed" : "rejected", errors: guard.errors });
     if (!guard.valid) return result("rejected", { attempts: attempt, history });
@@ -103,8 +124,16 @@ export async function runRepairCycle(options = {}) {
         history: [...history],
         findings: findings.map(item => ({ ...item }))
       });
-      if (!diagnosis || !Array.isArray(diagnosis.findings)) {
-        throw new Error("Diagnosis adapter must return a findings array");
+      if (!diagnosis || !Array.isArray(diagnosis.findings) || diagnosis.findings.length > 200) {
+        throw new Error("Diagnosis adapter must return a findings array of at most 200 items");
+      }
+      const diagnosedIds = new Set();
+      for (const finding of diagnosis.findings) {
+        const original = inspectedById.get(finding?.id);
+        if (!original || diagnosedIds.has(finding.id) || finding.path !== original.path) {
+          throw new Error("Diagnosis may only return unique original finding IDs with unchanged paths");
+        }
+        diagnosedIds.add(finding.id);
       }
       history.push({
         attempt,
