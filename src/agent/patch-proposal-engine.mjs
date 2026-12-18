@@ -44,7 +44,7 @@ export function createPatchProposals(findings, candidates, options = {}) {
       errors.push(`Candidate path must match finding path: ${candidate.findingId}`);
       continue;
     }
-    const validation = validatePatchBatch([patch], { branch: options.branch });
+    const validation = validatePatchBatch([patch], { branch: options?.branch });
     proposals.push({
       id: `proposal:${candidate.findingId}`,
       findingId: finding.id,
