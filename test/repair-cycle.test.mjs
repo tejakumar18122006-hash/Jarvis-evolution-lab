@@ -89,7 +89,7 @@ test("does not apply a patch rejected by the guard", async () => {
   const result = await runRepairCycle({
     branch: "autonomous-repair-loop",
     adapters: adapters({
-      propose: async () => [{ patch: { operation: "update", path: "../secrets.mjs", content: "x" } }],
+      propose: async () => [{ findingId: finding.id, patch: { operation: "update", path: "../secrets.mjs", content: "x" } }],
       apply: async () => { applied = true; return { ok: true }; }
     })
   });
