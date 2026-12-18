@@ -6,24 +6,28 @@ const TRANSITIONS = {
   cancelled: new Set()
 };
 
+const clone = value => structuredClone(value);
+
 export class TaskStore {
   #tasks = new Map();
 
   create(task) {
-    if (!task?.id || this.#tasks.has(task.id)) throw new Error("Task id is required and must be unique");
+    if (!task || typeof task.id !== "string" || !task.id.trim() || this.#tasks.has(task.id)) {
+      throw new Error("Task id is required and must be unique");
+    }
     const now = new Date().toISOString();
-    const record = { ...task, status: "pending", createdAt: now, updatedAt: now };
+    const record = { ...clone(task), status: "pending", createdAt: now, updatedAt: now };
     this.#tasks.set(record.id, record);
-    return { ...record };
+    return clone(record);
   }
 
   get(id) {
     const task = this.#tasks.get(id);
-    return task ? { ...task } : null;
+    return task ? clone(task) : null;
   }
 
   list() {
-    return [...this.#tasks.values()].map(task => ({ ...task }));
+    return [...this.#tasks.values()].map(clone);
   }
 
   transition(id, nextStatus, details = {}) {
@@ -32,9 +36,22 @@ export class TaskStore {
     if (!TRANSITIONS[current.status]?.has(nextStatus)) {
       throw new Error(`Invalid task transition: ${current.status} -> ${nextStatus}`);
     }
-    const { id: ignoredId, status: ignoredStatus, createdAt: ignoredCreatedAt, ...safeDetails } = details;
-    const updated = { ...current, ...safeDetails, id: current.id, status: nextStatus, updatedAt: new Date().toISOString() };
+    const {
+      id: ignoredId,
+      status: ignoredStatus,
+      createdAt: ignoredCreatedAt,
+      updatedAt: ignoredUpdatedAt,
+      ...safeDetails
+    } = details ?? {};
+    const updated = {
+      ...current,
+      ...clone(safeDetails),
+      id: current.id,
+      createdAt: current.createdAt,
+      status: nextStatus,
+      updatedAt: new Date().toISOString()
+    };
     this.#tasks.set(id, updated);
-    return { ...updated };
+    return clone(updated);
   }
 }
