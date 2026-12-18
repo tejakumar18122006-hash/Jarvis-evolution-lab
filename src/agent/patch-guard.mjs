@@ -19,6 +19,7 @@ function isSafePath(path) {
  * Applying patches remains a separate, explicitly controlled operation.
  */
 export function validatePatchBatch(batch, options = {}) {
+  options = options ?? {};
   const branch = normalizeBranchName(options.branch) ?? "";
   const errors = [];
   if (!isDevelopmentBranch(branch)) errors.push("Patches must target a valid, non-protected development branch");
