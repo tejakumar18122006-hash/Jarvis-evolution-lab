@@ -24,6 +24,7 @@ export function createDisposableRepairRunner(provider) {
   if (missing.length) throw new TypeError("Workspace provider missing: " + missing.join(", "));
 
   return async function runInDisposableWorkspace(options = {}) {
+    options = options ?? {};
     const branch = normalizeBranchName(options.branch) ?? "";
     if (!isDevelopmentBranch(branch)) {
       return { ok: false, status: "rejected", attempts: 0, history: [], errors: ["A non-protected development branch is required"] };
