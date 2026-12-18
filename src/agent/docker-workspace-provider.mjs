@@ -47,6 +47,7 @@ async function docker(args, options = {}) {
  * Docker daemon access is a privileged host capability and must be controlled.
  */
 export function createDockerWorkspaceProvider(options = {}) {
+  options = options ?? {};
   const sourceDirectory = path.resolve(options.sourceDirectory ?? process.cwd());
   const image = options.image;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
