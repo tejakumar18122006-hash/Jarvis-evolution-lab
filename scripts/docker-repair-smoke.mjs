@@ -5,6 +5,11 @@ import path from "node:path";
 import { createDockerWorkspaceProvider } from "../src/agent/docker-workspace-provider.mjs";
 import { createDisposableRepairRunner } from "../src/agent/disposable-repair-runner.mjs";
 
+const image = process.env.JARVIS_NODE_IMAGE;
+if (!image || !/^node@sha256:[a-f0-9]{64}$/.test(image)) {
+  throw new Error("Set JARVIS_NODE_IMAGE to a pinned node@sha256:<digest> image before running the Docker smoke test");
+}
+
 const fixture = await mkdtemp(path.join(tmpdir(), "jarvis-repair-fixture-"));
 try {
   await mkdir(path.join(fixture, "src"));
@@ -20,7 +25,7 @@ try {
   await writeFile(path.join(fixture, "test/answer.test.mjs"),
     'import test from "node:test";\nimport assert from "node:assert/strict";\nimport { answer } from "../src/answer.mjs";\ntest("answer is correct", () => assert.equal(answer, 42));\n');
 
-  const provider = createDockerWorkspaceProvider({ sourceDirectory: fixture, image: "node:20-alpine" });
+  const provider = createDockerWorkspaceProvider({ sourceDirectory: fixture, image });
   const run = createDisposableRepairRunner(provider);
   let inspected = false;
   let proposed = false;
