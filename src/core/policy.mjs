@@ -7,6 +7,7 @@ const ALWAYS_REQUIRES_APPROVAL = new Set([
 
 /** Default-deny policy. Approval-sensitive actions are never auto-authorized. */
 export function evaluateAction(action = {}) {
+  action = action ?? {};
   const type = String(action.type ?? "");
   const target = String(action.target ?? "");
   const branch = String(action.branch ?? "");
