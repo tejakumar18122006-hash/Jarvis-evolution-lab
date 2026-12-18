@@ -65,6 +65,10 @@ export function createAiProposalAdapter({ modelClient, maxOutputChars = MAX_OUTP
       throw new Error("Model response must contain a candidates array of at most 50 items");
     }
 
+    if (decoded.candidates.some(candidate => typeof candidate?.patch?.path !== "string" || !candidate.patch.path.startsWith("src/"))) {
+      throw new Error("AI proposals may only modify files under src/");
+    }
+
     const reviewed = createPatchProposals(findings, decoded.candidates, { branch });
     if (!reviewed.ok || reviewed.proposals.some(item => item.status !== "ready_for_review")) {
       throw new Error("AI proposal rejected by Patch Guard: " + reviewed.errors.join("; "));
