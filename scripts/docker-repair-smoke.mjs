@@ -44,6 +44,7 @@ try {
         proposed = true;
         assert.equal(findings[0].id, "intentional-bug");
         return [{
+          findingId: "intentional-bug",
           patch: {
             operation: "update",
             path: "src/answer.mjs",
