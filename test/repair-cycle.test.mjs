@@ -146,3 +146,14 @@ test("rejects diagnoses that invent a finding or change its path", async () => {
   });
   assert.equal(result.status, "diagnosis_failed");
 });
+
+
+test("rejects fully qualified refs to protected branches before inspection", async () => {
+  let inspected = false;
+  const result = await runRepairCycle({
+    branch: "refs/heads/main",
+    adapters: adapters({ inspect: async () => { inspected = true; return []; } })
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(inspected, false);
+});
