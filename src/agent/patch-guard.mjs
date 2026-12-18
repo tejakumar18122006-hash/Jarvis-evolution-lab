@@ -8,8 +8,9 @@ const BLOCKED_SEGMENTS = new Set([".git", "node_modules", ".github", "secrets", 
 function isSafePath(path) {
   if (typeof path !== "string" || !path || path.startsWith("/") || path.includes("\\") || path.includes("\0")) return false;
   const segments = path.split("/");
-  if (segments.some(part => !part || part === "." || part === ".." || BLOCKED_SEGMENTS.has(part))) return false;
-  if (BLOCKED_NAMES.has(segments.at(-1))) return false;
+  if (segments.some(part => !part || part === "." || part === ".." || BLOCKED_SEGMENTS.has(part.toLowerCase()))) return false;
+  const basename = segments.at(-1).toLowerCase();
+  if (BLOCKED_NAMES.has(basename) || /^\\.env(?:[._-].*)?$/.test(basename) || /^(?:credentials|secrets)(?:\\.(?:mjs|json))?$/.test(basename)) return false;
   return ALLOWED_ROOTS.some(root => path.startsWith(root)) && /\.(mjs|json)$/.test(path);
 }
 
