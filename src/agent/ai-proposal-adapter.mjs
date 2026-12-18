@@ -1,4 +1,5 @@
 import { createPatchProposals } from "./patch-proposal-engine.mjs";
+import { isDevelopmentBranch } from "../core/branch-policy.mjs";
 
 const MAX_FINDINGS = 50;
 const MAX_INPUT_CHARS = 64000;
@@ -29,7 +30,7 @@ export function createAiProposalAdapter({ modelClient, maxOutputChars = MAX_OUTP
 
   return async function propose(findings, attempt, context = {}) {
     const branch = context.branch;
-    if (!branch || ["main", "master"].includes(branch)) throw new Error("AI proposals require a non-protected branch");
+    if (!isDevelopmentBranch(branch)) throw new Error("AI proposals require a valid, non-protected branch");
     if (!Array.isArray(findings) || findings.length === 0 || findings.length > MAX_FINDINGS) {
       throw new Error("Findings must contain between 1 and 50 items");
     }
