@@ -67,3 +67,29 @@ test("refuses protected branches before calling the model", async () => {
 test("requires a host-injected model client", () => {
   assert.throws(() => createAiProposalAdapter(), /modelClient.complete/);
 });
+
+
+test("rejects AI proposals that target tests or configuration files", async () => {
+  const adapter = createAiProposalAdapter({
+    modelClient: {
+      async complete() {
+        return JSON.stringify({
+          candidates: [{
+            findingId: finding.id,
+            patch: { operation: "update", path: "test/example.test.mjs", content: "unsafe" }
+          }]
+        });
+      }
+    }
+  });
+  await assert.rejects(adapter([finding], 1, { branch: "autonomous-repair-loop" }), /only modify files under src/);
+});
+
+test("rejects fully qualified protected branch refs before calling the model", async () => {
+  let called = false;
+  const adapter = createAiProposalAdapter({
+    modelClient: { async complete() { called = true; return '{"candidates":[]}'; } }
+  });
+  await assert.rejects(adapter([finding], 1, { branch: "refs/heads/main" }), /non-protected branch/);
+  assert.equal(called, false);
+});
