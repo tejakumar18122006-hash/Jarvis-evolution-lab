@@ -1,3 +1,5 @@
+import { isDevelopmentBranch } from "./branch-policy.mjs";
+
 const ALWAYS_REQUIRES_APPROVAL = new Set([
   "merge", "release", "publish", "delete", "change_permissions",
   "change_visibility", "access_secrets", "spend_money", "external_message"
@@ -13,7 +15,7 @@ export function evaluateAction(action = {}) {
     return { allowed: false, reason: "This action requires explicit human approval", requiresApproval: true };
   }
   if (["write_file", "create_branch", "run_tests"].includes(type)) {
-    if (!branch || branch === "main" || branch === "master") {
+    if (!isDevelopmentBranch(branch)) {
       return { allowed: false, reason: "Development actions must target a non-protected feature branch", requiresApproval: false };
     }
     return { allowed: true, reason: "Allowed within the development branch", requiresApproval: false };
