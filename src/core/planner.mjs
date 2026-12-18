@@ -4,6 +4,7 @@ const SAFE_TASK_TYPES = new Set(["inspect", "plan", "edit", "test", "diagnose", 
 
 /** Convert a goal into a bounded, uniquely identified task plan. */
 export function createPlan(goal, options = {}) {
+  options = options ?? {};
   if (typeof goal !== "string" || !goal.trim()) throw new TypeError("goal must be a non-empty string");
   const requested = Number(options.maxTasks ?? 8);
   const maxTasks = Number.isFinite(requested) ? Math.min(Math.max(Math.floor(requested), 1), 20) : 8;
