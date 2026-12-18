@@ -18,7 +18,7 @@ export function runDeveloperReview(inventory, candidates, options = {}) {
     };
   }
 
-  const proposalResult = createPatchProposals(inspection.findings, candidates, { branch: options.branch });
+  const proposalResult = createPatchProposals(inspection.findings, candidates, { branch: options?.branch });
   const hasRejectedProposal = proposalResult.proposals.some(item => item.status === "rejected");
   return {
     ok: proposalResult.ok,
