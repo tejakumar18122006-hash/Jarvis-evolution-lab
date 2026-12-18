@@ -6,6 +6,7 @@
  * adapter must provide an isolated disposable workspace.
  */
 import { validatePatchBatch } from "./patch-guard.mjs";
+import { isDevelopmentBranch, normalizeBranchName } from "../core/branch-policy.mjs";
 
 const DEFAULT_MAX_ATTEMPTS = 2;
 const MAX_ALLOWED_ATTEMPTS = 5;
@@ -20,12 +21,12 @@ function result(status, fields = {}) {
  * validate(), diagnose(failureContext). All may be async.
  */
 export async function runRepairCycle(options = {}) {
-  const branch = typeof options.branch === "string" ? options.branch : "";
+  const branch = normalizeBranchName(options.branch) ?? "";
   const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   const adapters = options.adapters ?? {};
   const required = ["inspect", "propose", "apply", "validate", "diagnose"];
 
-  if (!branch || ["main", "master"].includes(branch)) {
+  if (!isDevelopmentBranch(branch)) {
     return result("rejected", { errors: ["Repair cycles require a non-protected development branch"] });
   }
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > MAX_ALLOWED_ATTEMPTS) {
