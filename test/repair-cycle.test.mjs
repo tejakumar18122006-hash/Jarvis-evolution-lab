@@ -115,3 +115,34 @@ test("completes without applying patches when inspection finds no issues", async
   assert.equal(result.attempts, 0);
   assert.equal(applied, false);
 });
+
+
+test("rejects proposals that do not reference an inspected finding", async () => {
+  let applied = false;
+  const result = await runRepairCycle({
+    branch: "autonomous-repair-loop",
+    adapters: adapters({
+      propose: async () => [{
+        findingId: "not-inspected",
+        patch: { operation: "update", path: "src/other.mjs", content: "x" }
+      }],
+      apply: async () => { applied = true; return { ok: true }; }
+    })
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(applied, false);
+});
+
+test("rejects diagnoses that invent a finding or change its path", async () => {
+  const result = await runRepairCycle({
+    branch: "autonomous-repair-loop",
+    maxAttempts: 2,
+    adapters: adapters({
+      validate: async () => ({ ok: false, summary: "test failed" }),
+      diagnose: async () => ({
+        findings: [{ id: "invented", path: "src/other.mjs", message: "new issue" }]
+      })
+    })
+  });
+  assert.equal(result.status, "diagnosis_failed");
+});
