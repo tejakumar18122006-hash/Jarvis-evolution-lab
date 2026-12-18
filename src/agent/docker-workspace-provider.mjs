@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile, access, cp, realpath, lstat, readFile, chmod, r
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { validatePatchBatch } from "./patch-guard.mjs";
-import { isDevelopmentBranch, normalizeBranchName } from "../core/branch-policy.mjs";
+import { isDevelopmentBranch } from "../core/branch-policy.mjs";
 
 const execFile = promisify(execFileCallback);
 const MAX_TIMEOUT_MS = 300000;
@@ -83,7 +83,6 @@ export function createDockerWorkspaceProvider(options = {}) {
           "--env", "npm_config_cache=/tmp/npm-cache",
           "--pids-limit", "128", "--memory", "512m", "--cpus", "1",
           "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
-          
           "--mount", mount, "--workdir", "/workspace",
           "--entrypoint", "node", image, "-e", "setInterval(() => {}, 60000)"
         ]);
