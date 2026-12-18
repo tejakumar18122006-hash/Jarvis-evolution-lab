@@ -1,3 +1,5 @@
+import { isDevelopmentBranch, normalizeBranchName } from "../core/branch-policy.mjs";
+
 const MAX_PATCH_BYTES = 64 * 1024;
 const ALLOWED_ROOTS = ["src/", "test/"];
 const BLOCKED_NAMES = new Set([".env", ".npmrc", ".pypirc"]);
@@ -16,9 +18,9 @@ function isSafePath(path) {
  * Applying patches remains a separate, explicitly controlled operation.
  */
 export function validatePatchBatch(batch, options = {}) {
-  const branch = String(options.branch ?? "");
+  const branch = normalizeBranchName(options.branch) ?? "";
   const errors = [];
-  if (!branch || branch === "main" || branch === "master") errors.push("Patches must target a non-protected development branch");
+  if (!isDevelopmentBranch(branch)) errors.push("Patches must target a valid, non-protected development branch");
   if (!Array.isArray(batch) || batch.length === 0) errors.push("Patch batch must contain at least one change");
   if (Array.isArray(batch)) {
     const seen = new Set();
