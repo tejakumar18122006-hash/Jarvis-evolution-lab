@@ -5,6 +5,7 @@
  */
 import { runRepairCycle } from "./repair-cycle.mjs";
 import { createIsolatedValidationAdapter } from "./isolated-validation.mjs";
+import { isDevelopmentBranch, normalizeBranchName } from "../core/branch-policy.mjs";
 
 function verifyWorkspace(workspace) {
   return Boolean(
@@ -23,8 +24,8 @@ export function createDisposableRepairRunner(provider) {
   if (missing.length) throw new TypeError("Workspace provider missing: " + missing.join(", "));
 
   return async function runInDisposableWorkspace(options = {}) {
-    const branch = typeof options.branch === "string" ? options.branch : "";
-    if (!branch || ["main", "master"].includes(branch)) {
+    const branch = normalizeBranchName(options.branch) ?? "";
+    if (!isDevelopmentBranch(branch)) {
       return { ok: false, status: "rejected", attempts: 0, history: [], errors: ["A non-protected development branch is required"] };
     }
     const supplied = options.adapters ?? {};
