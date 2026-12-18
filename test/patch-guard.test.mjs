@@ -49,3 +49,12 @@ test("rejects duplicate paths, binary data, and oversized batches", () => {
   const large = validatePatchBatch([{ operation: "add", path: "src/a.mjs", content: "x".repeat(65537) }], { branch: "feature/agent" });
   assert.equal(large.valid, false);
 });
+
+test("rejects case-variant blocked directories and suffixed environment files", () => {
+  const result = validatePatchBatch([
+    { operation: "update", path: "src/Secrets/token.mjs", content: "x" },
+    { operation: "add", path: "src/.env.production.mjs", content: "x" },
+    { operation: "add", path: "src/credentials.json", content: "x" }
+  ], { branch: "feature/hardening" });
+  assert.equal(result.valid, false);
+});
