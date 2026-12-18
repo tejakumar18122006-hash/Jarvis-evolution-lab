@@ -10,7 +10,7 @@ function isSafePath(path) {
   const segments = path.split("/");
   if (segments.some(part => !part || part === "." || part === ".." || BLOCKED_SEGMENTS.has(part.toLowerCase()))) return false;
   const basename = segments.at(-1).toLowerCase();
-  if (BLOCKED_NAMES.has(basename) || /^\\.env(?:[._-].*)?$/.test(basename) || /^(?:credentials|secrets)(?:\\.(?:mjs|json))?$/.test(basename)) return false;
+  if (BLOCKED_NAMES.has(basename) || /^\.env(?:[._-].*)?$/.test(basename) || /^(?:credentials|secrets)(?:\.(?:mjs|json))?$/.test(basename)) return false;
   return ALLOWED_ROOTS.some(root => path.startsWith(root)) && /\.(mjs|json)$/.test(path);
 }
 
