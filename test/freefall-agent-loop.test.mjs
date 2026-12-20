@@ -30,7 +30,7 @@ test("agent denies actions by default when policy does not allow them", async ()
 test("approval-sensitive actions stop unless explicitly approved", async () => {
   const loop = new FreefallAgentLoop({
     observe: async () => ({}),
-    decide: async () => ({ actions: [{ type: "external_message", target: "contact" }] }),
+    decide: async () => ({ done: true, actions: [{ type: "external_message", target: "contact" }] }),
     authorize: async () => ({ allowed: true, requiresApproval: true }),
     approve: async () => false,
     execute: async () => assert.fail("unapproved action must not execute")
@@ -70,9 +70,10 @@ test("explicit approval can authorize an approval-gated policy decision", async 
     decide: async () => ({ actions: [{ type: "external_message", target: "contact" }] }),
     authorize: async () => ({ allowed: false, requiresApproval: true, reason: "human approval required" }),
     approve: async () => true,
-    execute: async () => { executed = true; return "sent"; }
+    execute: async () => { executed = true; return "sent"; },
+    verify: async () => ({ done: true })
   });
   const result = await loop.run("Send message");
   assert.equal(executed, true);
-  assert.equal(result.status, "max_turns");
+  assert.equal(result.status, "completed");
 });
