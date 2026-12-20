@@ -62,3 +62,17 @@ test("stop interrupts before the next action", async () => {
   assert.equal(executed, 1);
   assert.equal(result.status, "stopped");
 });
+
+test("explicit approval can authorize an approval-gated policy decision", async () => {
+  let executed = false;
+  const loop = new FreefallAgentLoop({
+    observe: async () => ({}),
+    decide: async () => ({ actions: [{ type: "external_message", target: "contact" }] }),
+    authorize: async () => ({ allowed: false, requiresApproval: true, reason: "human approval required" }),
+    approve: async () => true,
+    execute: async () => { executed = true; return "sent"; }
+  });
+  const result = await loop.run("Send message");
+  assert.equal(executed, true);
+  assert.equal(result.status, "max_turns");
+});
