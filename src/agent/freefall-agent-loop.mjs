@@ -59,17 +59,16 @@ export class FreefallAgentLoop {
       for (const action of proposal.actions) {
         if (this.stopped || signal?.aborted) return result("stopped", turn, history, this.stopReason ?? "aborted");
         const decision = await this.authorize(action, { goal: cleanGoal, observation, turn });
-        if (!decision?.allowed) {
-          history.push({ turn, action, status: "denied", reason: decision?.reason ?? "default deny" });
-          this.onEvent({ type: "action_denied", turn, actionType: action?.type });
-          return result("blocked", turn, history, decision?.reason ?? "action denied");
-        }
-        if (decision.requiresApproval) {
+        if (decision?.requiresApproval) {
           const approved = await this.approve(action, decision);
           if (approved !== true) {
             history.push({ turn, action, status: "approval_denied" });
             return result("approval_required", turn, history, "human approval was not granted");
           }
+        } else if (!decision?.allowed) {
+          history.push({ turn, action, status: "denied", reason: decision?.reason ?? "default deny" });
+          this.onEvent({ type: "action_denied", turn, actionType: action?.type });
+          return result("blocked", turn, history, decision?.reason ?? "action denied");
         }
         const output = await this.execute(action, { goal: cleanGoal, observation, turn, signal });
         history.push({ turn, action, status: "executed", output });
@@ -77,7 +76,8 @@ export class FreefallAgentLoop {
       }
 
       if (proposal.done === true) {
-        const checked = await this.verify({ goal: cleanGoal, observation, history, signal });
+        const latestObservation = await this.observe({ goal: cleanGoal, turn, history, signal });
+        const checked = await this.verify({ goal: cleanGoal, observation: latestObservation, history, signal });
         if (checked?.done === true) return result("completed", turn, history);
       }
     }
