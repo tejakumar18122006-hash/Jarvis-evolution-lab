@@ -11,20 +11,25 @@ import android.graphics.Typeface
 import android.view.View
 import kotlin.math.min
 
-/**
- * Premium spatial UI shell. The camera surface is intentionally not simulated:
- * the status remains "camera link pending" until the consent-based CameraX
- * passthrough pipeline is connected.
- */
+/** Transparent spatial overlay rendered above the live CameraX preview. */
 class VisionHomeView(context: Context) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bounds = RectF()
     private val cyan = Color.rgb(104, 226, 235)
     private val muted = Color.rgb(145, 169, 184)
     private val white = Color.rgb(235, 246, 250)
+    private var cameraState = "STARTING CAMERA…"
+    private var cameraReady = false
+
+    fun setCameraState(value: String, ready: Boolean) {
+        cameraState = value
+        cameraReady = ready
+        contentDescription = "JARVIS Vision. $value."
+        invalidate()
+    }
 
     init {
-        contentDescription = "JARVIS Vision. Camera link pending. Spatial interface preview."
+        contentDescription = "JARVIS Vision. Starting camera."
         setLayerType(View.LAYER_TYPE_SOFTWARE, null)
     }
 
@@ -34,22 +39,8 @@ class VisionHomeView(context: Context) : View(context) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        p.shader = LinearGradient(0f, 0f, w, h,
-            intArrayOf(Color.rgb(5, 13, 22), Color.rgb(8, 24, 34), Color.rgb(4, 10, 18)),
-            null, Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, w, h, p)
-        p.shader = null
-
-        // Fine spatial guide marks: deliberately low contrast so they never
-        // compete with a future live passthrough camera layer.
-        p.color = Color.argb(22, 125, 220, 232)
-        p.strokeWidth = dp(1f)
-        val step = dp(44f)
-        var x = 0f
-        while (x < w) { canvas.drawLine(x, 0f, x, h, p); x += step }
-        var y = 0f
-        while (y < h) { canvas.drawLine(0f, y, w, y, p); y += step }
-
+        // Keep the camera feed unobstructed. Only low-opacity spatial guides
+        // and compact controls are drawn over the live preview.
         drawTopBar(canvas, w)
         drawCenterMark(canvas, w, h)
         drawBottomBar(canvas, w, h)
@@ -61,9 +52,9 @@ class VisionHomeView(context: Context) : View(context) {
         text(c, "JARVIS", left, top + dp(16f), dp(13f), white, true, 1.8f)
         text(c, "VISION SYSTEM", left, top + dp(35f), dp(8f), muted, true, 1.5f)
 
-        val label = "CAMERA LINK PENDING"
+        val label = cameraState
         val size = dp(8f)
-        val pillW = dp(154f)
+        val pillW = dp(204f)
         val pillH = dp(30f)
         bounds.set(w - pillW - left, top, w - left, top + pillH)
         p.color = Color.argb(34, 104, 226, 235)
@@ -74,7 +65,7 @@ class VisionHomeView(context: Context) : View(context) {
         p.strokeWidth = dp(0.8f)
         c.drawRoundRect(bounds, pillH / 2f, pillH / 2f, p)
         p.style = Paint.Style.FILL
-        p.color = Color.rgb(245, 184, 94)
+        p.color = if (cameraReady) cyan else Color.rgb(245, 184, 94)
         c.drawCircle(bounds.left + dp(13f), bounds.centerY(), dp(3f), p)
         text(c, label, bounds.left + dp(23f), bounds.centerY() + size * .36f, size, white, true, .8f)
     }
@@ -94,8 +85,7 @@ class VisionHomeView(context: Context) : View(context) {
         p.style = Paint.Style.FILL
         p.color = cyan
         c.drawCircle(cx, cy, dp(2.5f), p)
-        text(c, "SPATIAL INTERFACE", cx, cy + r + dp(31f), dp(9f), muted, true, 2f, true)
-        text(c, "Passthrough engine not connected yet", cx, cy + r + dp(50f), dp(10f), white, false, .2f, true)
+        if (!cameraReady) text(c, "ALLOW CAMERA ACCESS TO START VISION", cx, cy + r + dp(31f), dp(8f), white, true, 1f, true)
     }
 
     private fun drawBottomBar(c: Canvas, w: Float, h: Float) {
