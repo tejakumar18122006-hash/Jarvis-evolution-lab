@@ -127,7 +127,6 @@ class VisionHomeView(context: Context) : View(context) {
         p.textSize = size
         p.typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.NORMAL)
                      else Typeface.create("sans-serif", Typeface.NORMAL)
-        p.letterSpacing = spacing / 10f
         p.textAlign = if (centered) Paint.Align.CENTER else Paint.Align.LEFT
         c.drawText(value, x, y, p)
     }
