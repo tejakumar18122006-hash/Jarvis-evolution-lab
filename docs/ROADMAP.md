@@ -33,13 +33,18 @@
 
 **Exit criteria:** intentionally introduced defects are detected; repair proposals pass the full validation suite before being proposed.
 
-## Phase 4 — Jarvis Android integration
-- Inspect the existing Android project before selecting integration points.
-- Establish a reproducible Android build pipeline.
-- Test launcher behavior, voice interaction, permissions, and lifecycle behavior.
-- Add offline capability experiments and document device limitations.
+## Phase 4 — JARVIS Android integration
+- [x] Audit Joyride's Android implementation and document the selective reuse plan.
+- [x] Record Joyride's MIT notice for any future copied or adapted source.
+- [ ] Complete and validate the Freefall agent foundation.
+- [ ] Create a JARVIS-owned Android host module and typed capability bridge.
+- [ ] Adapt MediaProjection and foreground-service lifecycle with explicit user consent.
+- [ ] Add allowlisted AccessibilityService actions behind JARVIS policy checks.
+- [ ] Add visible session, mute, pause, and emergency-stop controls.
+- [ ] Validate permissions, lifecycle, and action safety on the target Android phone.
+- [ ] Connect Vision mode to the same host bridge without duplicating camera or hand-tracking pipelines.
 
-**Exit criteria:** build and test results are reproducible and documented on supported devices.
+**Exit criteria:** a reproducible Android build passes automated checks; screen capture and supported actions are user-consented, stoppable, and verified on a physical device.
 
 ## Phase 5 — Controlled continuous operation
 - Add a job queue, health checks, and restart strategy.
