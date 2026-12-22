@@ -67,7 +67,7 @@ test("explicit approval can authorize an approval-gated policy decision", async 
   let executed = false;
   const loop = new FreefallAgentLoop({
     observe: async () => ({}),
-    decide: async () => ({ actions: [{ type: "external_message", target: "contact" }] }),
+    decide: async () => ({ done: true, actions: [{ type: "external_message", target: "contact" }] }),
     authorize: async () => ({ allowed: false, requiresApproval: true, reason: "human approval required" }),
     approve: async () => true,
     execute: async () => { executed = true; return "sent"; },
