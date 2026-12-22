@@ -2,21 +2,19 @@ package com.jarvis.host
 
 import android.app.Activity
 import android.os.Bundle
-import android.widget.TextView
+import android.view.WindowManager
 
 /**
- * Minimal host shell. Screen capture, microphone, and accessibility are
- * deliberately not requested or started by this activity.
+ * Vision-first launcher shell. Camera capture is not started here; the next
+ * stage will add an explicit, permission-gated passthrough session.
  */
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(
-            TextView(this).apply {
-                text = "JARVIS Android Host\nNative capability layer: initialized"
-                textSize = 18f
-                setPadding(32, 48, 32, 32)
-            }
-        )
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.statusBarColor = android.graphics.Color.rgb(5, 13, 22)
+        window.navigationBarColor = android.graphics.Color.rgb(5, 13, 22)
+        window.decorView.systemUiVisibility = 0
+        setContentView(VisionHomeView(this))
     }
 }
