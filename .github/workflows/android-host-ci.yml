@@ -1,0 +1,40 @@
+name: Android host CI
+
+on:
+  pull_request:
+    paths:
+      - "android-host/**"
+      - ".github/workflows/android-host-ci.yml"
+  push:
+    branches:
+      - android-host-foundation
+    paths:
+      - "android-host/**"
+      - ".github/workflows/android-host-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-host:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android platform packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Build debug APK and run unit tests
+        run: gradle -p android-host :app:assembleDebug :app:testDebugUnitTest
